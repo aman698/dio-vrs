@@ -1,52 +1,34 @@
-#include <SPI.h>
-#include <Ethernet.h>
-
 #include "config.h"
 
-
-EthernetClient client;
-EthernetServer server = EthernetServer(SERVER_PORT);
-
-
 unsigned long time2;
-unsigned long time3;
 float distanceK = 600;
 float distanceU = 0;
 float speedVeh = 0;
 int loopAc = 0;
 unsigned int axil1 = 0;
 unsigned int axil2 = 0;
-unsigned int Prev_loopAc = 0;
 unsigned int Prev_axil1 = 0;
 unsigned int Prev_axil2 = 0;
-int period = 100;
 
 int prev = 1;
-int prev2 = 1;
-int prev3 = 1;
 int hit = 0;
-int hit2 = 0;
-int hit3 = 0;
-
 
 int hardrst = 13;
+
 
 String incom = "";
 
 int lanid = 0;
-int DataRead = 1;
 long   EmbeddedSeqN = 0;
-
 
 String AVCNE = "START,AVCC,";
 String AliveN = "START,ALIVE,";
 
-int indexlen = 0;
 int forward = 0;
 int height = 0;
-int ier = 0;
-int switchn = 0;
+
 String readString;
+
 
 int loopact = 0;
 int t1po = 0;
@@ -60,13 +42,11 @@ int h2 = 0;
 int h3 = 0;
 int h4 = 0;
 
-int jser = 0;
-void checkHardReset();
-String getMessageEthernet();
+String getMessageUART();
+
 int parseCommand(String str);
 void updateRelayState(int relay, int state);
 void printAlive();
-
 
 void avcc() {
   if (loopAc == 1) {
@@ -102,11 +82,6 @@ void avcc() {
     h3 = 0;
     h4 = 0;
     height = h1;
-
-
-
-
-
 
     if (digitalRead(DI1) == 1) { //edited DI2
       if (t1po == 0) {
@@ -300,7 +275,6 @@ void avcc() {
       }
       AVCNE = AVCNE + "END";
 
-      server.println(AVCNE);
       SerialInterface.println(AVCNE);
       //newLineWrt(AVCNE);
       EmbeddedSeqN++;
@@ -334,54 +308,21 @@ void avcc() {
   }
 }
 
-void checkHardReset() {
-  static unsigned long st_time = millis();
-  if (digitalRead(HARDRST) == LOW) {
-    if (millis() - st_time > 10000) {
-      NVIC_SystemReset();
-    }
-  }
-
-}
-
-
-String getMessageEthernet() {
+String getMessageUART() {
   String str = "";
-  char ch;
-  client = server.available();
-  while (client.connected() && !client.available()) {
-    delay(1);  // Wait for data to be available
-  }
-  while (client.available()) {
-    ch = client.read();
+  while (SerialInterface.available()) {
+    char ch = SerialInterface.read();
     if (ch == '\n') {
-      break;  // End of message
+      break;
     }
-    str += ch;
+    if (ch != '\r') {
+      str += ch;
+    }
   }
   return str;
 }
 
-
-
 int parseCommand(String str) {
-  EthernetClient client = server.available();
-    if (str.indexOf("txt") > 0)
-  {
-    client.setTimeout(900);
-
-    String firstValue1 = str.substring(5, 17);
-    SerialInterface.println(firstValue1);
-    client.println("HTTP/1.1 200 OK");
-    client.println("Content-Type: text/plain");
-    client.println("Content-disposition:attachment; filename=" + firstValue1);
-    client.println("Connection: close");
-    client.println();
-    delay(100);
-    client.stop();
-    server.begin();
-  }
-
   if (str != "") {
     int commaIndex = str.indexOf(',');
 
@@ -464,8 +405,6 @@ void updateRelayState(int relay, int state) {
   digitalWrite(relay, state);
 }
 
-
-
 void printAlive() {
   delay(50);
 
@@ -480,13 +419,12 @@ void printAlive() {
   AliveN = AliveN + "D";
   AliveN = AliveN + "\0";
 
-  server.println(AliveN);
   SerialInterface.println(AliveN);
   AliveN = "START,ALIVE,";
 }
 
 void setup() {
-  SerialInterface.begin(115200);
+  SerialInterface.begin(SERIAL_BAUDRATE);
   SerialInterface.println("SETUP");
 
   pinMode(RELAY1, OUTPUT);
@@ -503,26 +441,7 @@ void setup() {
 
   pinMode(HARDRST, INPUT_PULLUP);
 
-
-  Ethernet.init(ETHERNET_SS_PIN);
-
-  SerialInterface.print("PORT:");
-  int port = SERVER_PORT;
-  SerialInterface.println(port);
-
-
-  SPI.setMOSI(PA7);
-  SPI.setMISO(PA6);
-  SPI.setSCLK(PA5);
-  IPAddress SERVER_IP(ip_array[0], ip_array[1], ip_array[2], ip_array[3]);
   lanid = 125;
-  Ethernet.begin(SERVER_MAC, SERVER_IP);
-
-  server.begin();
-  
-  SerialInterface.print("My IP:");
-  server.println(Ethernet.localIP());
-  SerialInterface.println(Ethernet.localIP());
 
   updateRelayState(RELAY1, HIGH);
   updateRelayState(RELAY2, HIGH);
@@ -533,9 +452,8 @@ void setup() {
 }
 
 void loop() {
-  String str = getMessageEthernet();
+  String str = getMessageUART();
   parseCommand(str);
   printAlive();
-  checkHardReset();
   avcc();
 }
