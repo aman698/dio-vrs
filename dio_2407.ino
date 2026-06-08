@@ -1,8 +1,8 @@
 #include <SPI.h>
-#include <EEPROM.h>
 #include <Ethernet.h>
 
 #include "config.h"
+
 
 EthernetClient client;
 EthernetServer server = EthernetServer(SERVER_PORT);
@@ -37,6 +37,7 @@ int lanid = 0;
 int DataRead = 1;
 long   EmbeddedSeqN = 0;
 
+
 String AVCNE = "START,AVCC,";
 String AliveN = "START,ALIVE,";
 
@@ -65,8 +66,7 @@ String getMessageEthernet();
 int parseCommand(String str);
 void updateRelayState(int relay, int state);
 void printAlive();
-long EEPROMReadlong(long address);
-void EEPROMWritelong(int address, long value);
+
 
 void avcc() {
   if (loopAc == 1) {
@@ -304,7 +304,7 @@ void avcc() {
       SerialInterface.println(AVCNE);
       //newLineWrt(AVCNE);
       EmbeddedSeqN++;
-      EEPROMWritelong(25, EmbeddedSeqN);
+
       AVCNE = "START,AVCC,";
       hit = 0;
       hit2 = 0;
@@ -338,17 +338,12 @@ void checkHardReset() {
   static unsigned long st_time = millis();
   if (digitalRead(HARDRST) == LOW) {
     if (millis() - st_time > 10000) {
-      if (digitalRead(HARDRST) == LOW) {
-        EEPROM.write(0, 192);
-        EEPROM.write(1, 168);
-        EEPROM.write(2, 0);
-        EEPROM.write(3, 1);
-        EEPROM.write(5, 255);
-        NVIC_SystemReset();
-      }
+      NVIC_SystemReset();
     }
   }
+
 }
+
 
 String getMessageEthernet() {
   String str = "";
@@ -371,9 +366,10 @@ String getMessageEthernet() {
 
 int parseCommand(String str) {
   EthernetClient client = server.available();
-  if (str.indexOf("txt") > 0)
+    if (str.indexOf("txt") > 0)
   {
     client.setTimeout(900);
+
     String firstValue1 = str.substring(5, 17);
     SerialInterface.println(firstValue1);
     client.println("HTTP/1.1 200 OK");
@@ -388,11 +384,13 @@ int parseCommand(String str) {
 
   if (str != "") {
     int commaIndex = str.indexOf(',');
+
     int secondCommaIndex = str.indexOf(',', commaIndex + 1);
     String firstValue = str.substring(0, commaIndex);
     String secondValue = str.substring(commaIndex + 1);
 
-    if (firstValue == "SET") {
+    if (false && firstValue == "SET") {
+
       int commaIndex1 = str.indexOf(',');
       int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
       int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
@@ -405,15 +403,13 @@ int parseCommand(String str) {
       String fourthValue1 = str.substring(thirdCommaIndex1 + 1, fourthCommaIndex1);
       String fifthValue1  = str.substring(fourthCommaIndex1 + 1, fifthCommaIndex1);
 
-      EEPROM.write(0, secondValue1.toInt());
-      EEPROM.write(1, thirdValue1.toInt());
-      EEPROM.write(2, fourthValue1.toInt());
-      EEPROM.write(3, fifthValue1.toInt());
+
   
 
       NVIC_SystemReset();
     }
-    else if (firstValue == "SETS") {
+    else if (false && firstValue == "SETS") {
+
       int commaIndex1 = str.indexOf(',');
       int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
       int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
@@ -421,11 +417,12 @@ int parseCommand(String str) {
       String firstValue1 = str.substring(0, commaIndex1);
       String secondValue1 = str.substring(commaIndex1 + 1, secondCommaIndex1);
 
-      EEPROM.write(5, secondValue1.toInt());
+
 
       NVIC_SystemReset();
     }
-    else if (firstValue == "SETP") {
+    else if (false && firstValue == "SETP") {
+
       int commaIndex1 = str.indexOf(',');
       int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
       int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
@@ -433,7 +430,7 @@ int parseCommand(String str) {
       String firstValue1 = str.substring(0, commaIndex1);
       String secondValue1 = str.substring(commaIndex1 + 1, secondCommaIndex1);
 
-      EEPROM.write(4, secondValue1.toInt());
+
       NVIC_SystemReset();
     }
 
@@ -467,26 +464,7 @@ void updateRelayState(int relay, int state) {
   digitalWrite(relay, state);
 }
 
-long EEPROMReadlong(long address) {
-  long four = EEPROM.read(address);
-  long three = EEPROM.read(address + 1);
-  long two = EEPROM.read(address + 2);
-  long one = EEPROM.read(address + 3);
 
-  return ((four << 0) & 0xFF) + ((three << 8) & 0xFFFF) + ((two << 16) & 0xFFFFFF) + ((one << 24) & 0xFFFFFFFF);
-}
-
-void EEPROMWritelong(int address, long value) {
-  byte four = (value & 0xFF);
-  byte three = ((value >> 8) & 0xFF);
-  byte two = ((value >> 16) & 0xFF);
-  byte one = ((value >> 24) & 0xFF);
-
-  EEPROM.write(address, four);
-  EEPROM.write(address + 1, three);
-  EEPROM.write(address + 2, two);
-  EEPROM.write(address + 3, one);
-}
 
 void printAlive() {
   delay(50);
@@ -530,27 +508,16 @@ void setup() {
 
   SerialInterface.print("PORT:");
   int port = SERVER_PORT;
-  if (EEPROM.read(5) < 254) {
-    port = EEPROM.read(5);
-  }
   SerialInterface.println(port);
 
-  if (EEPROM.read(7) != 0) {
-    EmbeddedSeqN = EEPROMReadlong(25);
-  }
 
   SPI.setMOSI(PA7);
   SPI.setMISO(PA6);
   SPI.setSCLK(PA5);
-  if (EEPROM.read(0) != 255 && EEPROM.read(1) != 255 && EEPROM.read(2) != 255 && EEPROM.read(3) != 255) {
-    IPAddress SERVER_IP(EEPROM.read(0), EEPROM.read(1), EEPROM.read(2), EEPROM.read(3));
-    lanid = EEPROM.read(3);
-    Ethernet.begin(SERVER_MAC, SERVER_IP);
-  } else {
-    IPAddress SERVER_IP(ip_array[0], ip_array[1], ip_array[2], ip_array[3]);
-    lanid = 125;
-    Ethernet.begin(SERVER_MAC, SERVER_IP);
-  }
+  IPAddress SERVER_IP(ip_array[0], ip_array[1], ip_array[2], ip_array[3]);
+  lanid = 125;
+  Ethernet.begin(SERVER_MAC, SERVER_IP);
+
   server.begin();
   
   SerialInterface.print("My IP:");
