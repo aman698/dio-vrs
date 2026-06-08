@@ -15,7 +15,6 @@ int hit = 0;
 
 int hardrst = 13;
 
-
 String incom = "";
 
 int lanid = 0;
@@ -321,84 +320,39 @@ String getMessageUART() {
   }
   return str;
 }
+int parseCommand(String str)
+{
+    if (str == "")
+        return -1;
 
-int parseCommand(String str) {
-  if (str != "") {
     int commaIndex = str.indexOf(',');
 
-    int secondCommaIndex = str.indexOf(',', commaIndex + 1);
-    String firstValue = str.substring(0, commaIndex);
-    String secondValue = str.substring(commaIndex + 1);
+    if (commaIndex < 0)
+        return -1;
 
-    if (false && firstValue == "SET") {
+    String cmd   = str.substring(0, commaIndex);
+    String value = str.substring(commaIndex + 1);
 
-      int commaIndex1 = str.indexOf(',');
-      int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
-      int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
-      int fourthCommaIndex1 = str.indexOf(',', thirdCommaIndex1 + 1);
-      int fifthCommaIndex1 = str.indexOf(',', fourthCommaIndex1 + 1);
-
-      String firstValue1 = str.substring(0, commaIndex1);
-      String secondValue1 = str.substring(commaIndex1 + 1, secondCommaIndex1);
-      String thirdValue1 = str.substring(secondCommaIndex1 + 1, thirdCommaIndex1);
-      String fourthValue1 = str.substring(thirdCommaIndex1 + 1, fourthCommaIndex1);
-      String fifthValue1  = str.substring(fourthCommaIndex1 + 1, fifthCommaIndex1);
-
-
-  
-
-      NVIC_SystemReset();
+    if (cmd == "R1") {
+        updateRelayState(RELAY1, value.toInt());
     }
-    else if (false && firstValue == "SETS") {
-
-      int commaIndex1 = str.indexOf(',');
-      int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
-      int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
-
-      String firstValue1 = str.substring(0, commaIndex1);
-      String secondValue1 = str.substring(commaIndex1 + 1, secondCommaIndex1);
-
-
-
-      NVIC_SystemReset();
+    else if (cmd == "R2") {
+        updateRelayState(RELAY2, value.toInt());
     }
-    else if (false && firstValue == "SETP") {
-
-      int commaIndex1 = str.indexOf(',');
-      int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
-      int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
-
-      String firstValue1 = str.substring(0, commaIndex1);
-      String secondValue1 = str.substring(commaIndex1 + 1, secondCommaIndex1);
-
-
-      NVIC_SystemReset();
+    else if (cmd == "R3") {
+        updateRelayState(RELAY3, value.toInt());
+    }
+    else if (cmd == "R4") {
+        updateRelayState(RELAY4, value.toInt());
+    }
+    else if (cmd == "R5") {
+        updateRelayState(RELAY5, value.toInt());
+    }
+    else if (cmd == "R6") {
+        updateRelayState(RELAY6, value.toInt());
     }
 
-    else {
-      int commaIndex1 = str.indexOf(',');
-      int secondCommaIndex1 = str.indexOf(',', commaIndex1 + 1);
-      int thirdCommaIndex1 = str.indexOf(',', secondCommaIndex1 + 1);
-
-      String firstValue1 = str.substring(0, commaIndex1);
-      String secondValue1 = str.substring(commaIndex1 + 1, secondCommaIndex1);
-
-      if (firstValue1 == "R1") {
-        updateRelayState(RELAY1, secondValue1.toInt());
-      } else if (firstValue1 == "R2") {
-        updateRelayState(RELAY2, secondValue1.toInt());
-      } else if (firstValue1 == "R3") {
-        updateRelayState(RELAY3, secondValue1.toInt());
-      } else if (firstValue1 == "R4") {
-        updateRelayState(RELAY4, secondValue1.toInt());
-      } else if (firstValue1 == "R5") {
-        updateRelayState(RELAY5, secondValue1.toInt());
-      } else if (firstValue1 == "R6") {
-        updateRelayState(RELAY6, secondValue1.toInt());
-      }
-    }
-  }
-  return -1;
+    return 0;
 }
 
 void updateRelayState(int relay, int state) {
